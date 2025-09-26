@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiPost } from '../lib/api';
+import { setAuthed, setAuthUser } from '../lib/auth';
 
 const Login: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -15,7 +16,12 @@ const Login: React.FC = () => {
     setError(null);
     try {
       setLoading(true);
-      await apiPost('/api/auth/login', { email, password });
+      const user = await apiPost<{ id: number; name: string; email: string }>(
+        '/api/auth/login',
+        { email, password }
+      );
+      setAuthUser(user);
+      setAuthed(true);
       navigate('/home');
     } catch (err: any) {
       setError(err.message || 'Login failed');
