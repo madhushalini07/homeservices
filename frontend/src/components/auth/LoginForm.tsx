@@ -1,17 +1,39 @@
 import React, { useState } from 'react';
+import { apiPost } from '../../lib/api';
+import { setAuthed, setAuthUser, AuthUser } from '../../lib/auth';
 
 const LoginForm: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const onSubmit = (e: React.FormEvent) => {
+  const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    alert(`Logging in as ${email}`);
+    setError('');
+    setLoading(true);
+    
+    try {
+      const user = await apiPost<AuthUser>('/api/auth/login', { email, password });
+      setAuthed(true);
+      setAuthUser(user);
+      // Redirect to dashboard or home page
+      window.location.href = '/';
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Login failed');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-4">
+      {error && (
+        <div className="rounded-md bg-red-50 p-4">
+          <div className="text-sm text-red-700">{error}</div>
+        </div>
+      )}
       <div>
         <label className="block text-sm font-medium text-gray-700">Email</label>
         <input
@@ -46,9 +68,10 @@ const LoginForm: React.FC = () => {
       </div>
       <button
         type="submit"
-        className="w-full inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-white hover:bg-primary-dark"
+        disabled={loading}
+        className="w-full inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-white hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        Log in
+        {loading ? 'Logging in...' : 'Log in'}
       </button>
     </form>
   );
